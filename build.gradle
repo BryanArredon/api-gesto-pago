@@ -171,3 +171,18 @@ task dockerUp(type: Exec) {
 dependencyCheck {
     formats = ["JSON", "HTML"]
 }
+/**
+ * Depuracion sin bloquear el arranque: `sh gradlew bootRun -Pdepurar` levanta la app de inmediato y deja
+ * el puerto 5005 abierto para conectar el depurador cuando se quiera. (`--debug-jvm` congela la app
+ * hasta que un depurador se conecta.)
+ */
+tasks.named('bootRun') {
+    if (project.hasProperty('depurar')) {
+        debugOptions {
+            enabled = true
+            port = 5005
+            server = true
+            suspend = false
+        }
+    }
+}
