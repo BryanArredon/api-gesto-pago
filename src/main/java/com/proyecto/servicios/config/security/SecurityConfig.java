@@ -30,6 +30,10 @@ public class SecurityConfig {
     @Value("${security.cors.allowed-origins}")
     private String allowedOrigins;
 
+    /** Login/registro locales heredados; ver {@code AuthController}. */
+    @Value("${security.auth-local.habilitado:false}")
+    private boolean authLocalHabilitado;
+
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RateLimitFilter rateLimitFilter;
     private final TraceIdFilter traceIdFilter;
@@ -67,7 +71,9 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/login", "/auth/refresh", "/auth/logout", "/auth/register").permitAll()
+                        .requestMatchers(authLocalHabilitado
+                                ? new String[] {"/auth/login", "/auth/refresh", "/auth/logout", "/auth/register"}
+                                : new String[0]).permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
                                 "/logo.jpeg", "/favicon.png", "/custom-swagger.css", "/custom-swagger.js").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
