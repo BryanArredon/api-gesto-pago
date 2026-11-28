@@ -41,6 +41,15 @@ public class ApiException extends RuntimeException {
         return new ApiException(ErrorCodes.AUTH_005, "Autenticacion requerida", HttpStatus.UNAUTHORIZED);
     }
 
+    public static ApiException sesionRevocada() {
+        return new ApiException("sesion_revocada",
+                "Tu sesion se cerro porque se inicio sesion en otro dispositivo", HttpStatus.UNAUTHORIZED);
+    }
+
+    public static ApiException sesionExpirada() {
+        return new ApiException("sesion_expirada", "Tu sesion expiro. Inicia sesion de nuevo", HttpStatus.UNAUTHORIZED);
+    }
+
     public static ApiException sinPermisos() {
         return new ApiException(ErrorCodes.PERM_001, "No tiene permisos para este recurso", HttpStatus.FORBIDDEN);
     }

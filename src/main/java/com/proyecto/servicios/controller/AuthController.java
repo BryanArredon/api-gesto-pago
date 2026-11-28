@@ -8,6 +8,7 @@ import com.proyecto.servicios.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,7 +16,16 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Autenticacion local heredada (sin segundo factor ni sesion de servidor).
+ *
+ * <p>Deshabilitada por defecto: la identidad de web y movil la emite {@code onboarding-clientes} con 2FA y
+ * una sola sesion vigente. Con estos endpoints publicos cualquiera podria registrarse u obtener un token
+ * que esquiva el 2FA y el control de sesion unica (ambos servicios comparten la clave de firma). Solo se
+ * habilita con {@code security.auth-local.habilitado=true} para pruebas aisladas.
+ */
 @RestController
+@ConditionalOnProperty(name = "security.auth-local.habilitado", havingValue = "true")
 @RequestMapping("/auth")
 @Tag(name = "Autenticacion", description = "Login, refresh y logout con JWT")
 public class AuthController {

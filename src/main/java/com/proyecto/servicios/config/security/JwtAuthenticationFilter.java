@@ -1,5 +1,7 @@
 package com.proyecto.servicios.config.security;
 
+import com.proyecto.servicios.client.OnboardingSesionClient;
+import com.proyecto.servicios.service.security.VerificadorSesionOnboarding;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -23,11 +25,15 @@ import java.util.List;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER = "Bearer ";
+    /** Atributo de la peticion con el {@link VerificadorSesionOnboarding.Resultado} de un rechazo de sesion. */
+    public static final String ATRIBUTO_MOTIVO_RECHAZO = "gestopago.motivoRechazoSesion";
 
     private final JwtService jwtService;
+    private final VerificadorSesionOnboarding verificadorSesion;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(JwtService jwtService, VerificadorSesionOnboarding verificadorSesion) {
         this.jwtService = jwtService;
+        this.verificadorSesion = verificadorSesion;
     }
 
     @Override
@@ -38,6 +44,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String token = header.substring(BEARER.length());
             try {
                 Claims claims = jwtService.validarAccessToken(token);
+                // Sesion centralizada: un token de una sesion cerrada o reemplazada ya no autentica aqui.
+                if (jwtService.esDeOnboarding(claims)) {
+                    VerificadorSesionOnboarding.Resultado resultado =
+                            verificadorSesion.verificar(claims.get(JwtService.CLAIM_SESION, String.class), token,
+                                    "true".equalsIgnoreCase(
+                                            request.getHeader(OnboardingSesionClient.CABECERA_CONSULTA_PASIVA)));
+                    if (resultado != VerificadorSesionOnboarding.Resultado.VIGENTE) {
+                        request.setAttribute(ATRIBUTO_MOTIVO_RECHAZO, resultado);
+                        throw new JwtException("La sesion del token ya no esta vigente: " + resultado);
+                    }
+                }
                 String emailPrincipal = jwtService.extraerEmail(claims);
                 List<SimpleGrantedAuthority> authorities = jwtService.extraerRoles(claims).stream()
                         .map(SimpleGrantedAuthority::new)

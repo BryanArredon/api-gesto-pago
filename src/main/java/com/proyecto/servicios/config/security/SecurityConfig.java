@@ -30,6 +30,10 @@ public class SecurityConfig {
     @Value("${security.cors.allowed-origins}")
     private String allowedOrigins;
 
+    /** Login/registro locales heredados; ver {@code AuthController}. */
+    @Value("${security.auth-local.habilitado:false}")
+    private boolean authLocalHabilitado;
+
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RateLimitFilter rateLimitFilter;
     private final TraceIdFilter traceIdFilter;
@@ -59,16 +63,24 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(h -> h
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("frame-ancestors 'none'; base-uri 'none'; form-action 'self'"))
+                        .referrerPolicy(r -> r.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                        .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000)))
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/login", "/auth/refresh", "/auth/logout", "/auth/register").permitAll()
+                        .requestMatchers(authLocalHabilitado
+                                ? new String[] {"/auth/login", "/auth/refresh", "/auth/logout", "/auth/register"}
+                                : new String[0]).permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
                                 "/logo.jpeg", "/favicon.png", "/custom-swagger.css", "/custom-swagger.js").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/actuator/prometheus", "/actuator/metrics").permitAll()
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers("/ws", "/ws/**").permitAll()
+                        .requestMatchers("/interno/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/catalogo/sincronizar").hasRole("ADMIN")

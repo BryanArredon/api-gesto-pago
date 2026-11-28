@@ -39,6 +39,7 @@ dependencies {
     implementation 'org.springframework.cloud:spring-cloud-config-client:4.1.4'
     implementation 'org.springframework.cloud:spring-cloud-starter-openfeign:4.1.4'
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-websocket'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-mail'
@@ -169,4 +170,19 @@ task dockerUp(type: Exec) {
 
 dependencyCheck {
     formats = ["JSON", "HTML"]
+}
+/**
+ * Depuracion sin bloquear el arranque: `sh gradlew bootRun -Pdepurar` levanta la app de inmediato y deja
+ * el puerto 5005 abierto para conectar el depurador cuando se quiera. (`--debug-jvm` congela la app
+ * hasta que un depurador se conecta.)
+ */
+tasks.named('bootRun') {
+    if (project.hasProperty('depurar')) {
+        debugOptions {
+            enabled = true
+            port = 5005
+            server = true
+            suspend = false
+        }
+    }
 }
